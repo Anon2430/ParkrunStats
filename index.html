@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>parkrun results card maker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EEF3F0;--fg:#14302D;--mut:#5B726E;--box:#fff;--line:#CBD8D3;--sp:#0F2F2E;--ye:#FFC93C;--sky:#7CC8E4;--pa:#F2F7F4;
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0A1B1A;--fg:#E6EFEC;--mut:#8FA8A3;--box:#122826;--line:#25413E}}
+:root[data-theme="dark"]{--bg:#0A1B1A;--fg:#E6EFEC;--mut:#8FA8A3;--box:#122826;--line:#25413E}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.5 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0 0 8px;font-weight:800;letter-spacing:-.02em}
+.lead{color:var(--mut);max-width:62ch;margin:0 0 20px}
+.panel{background:var(--box);border:1px solid var(--line);border-radius:10px;padding:16px}
+textarea{width:100%;height:150px;resize:vertical;border:1px solid var(--line);border-radius:6px;padding:10px;font:13px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-top:12px}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:3px}
+label.chk{flex-direction:row;align-items:center;gap:6px;color:var(--fg)}
+input[type=text]{border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit;background:var(--bg);color:var(--fg);min-width:150px}
+button,.file{font:600 14px inherit;font-family:inherit;border:0;border-radius:6px;padding:9px 14px;background:var(--sp);color:var(--pa);cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ye);outline-offset:2px}
+#msg{margin:10px 0 0;font-size:14px;color:var(--mut)}#msg.err{color:#C0392B}
+.tip{margin:18px 0 10px;color:var(--mut);font-size:14px}
+#cards{display:flex;flex-wrap:wrap;gap:20px;justify-content:center}
+.slot{width:540px}
+.card{width:540px;height:675px;background:var(--sp);color:var(--pa);padding:0 36px 30px;display:flex;flex-direction:column;overflow:hidden;font-family:"Bricolage Grotesque",system-ui,sans-serif}
+.tape{height:18px;margin:0 -36px 28px;background-color:#F2F7F4;background-image:linear-gradient(45deg,#0F2F2E 25%,transparent 25%,transparent 75%,#0F2F2E 75%),linear-gradient(45deg,#0F2F2E 25%,transparent 25%,transparent 75%,#0F2F2E 75%);background-position:0 0,9px 9px;background-size:18px 18px;flex:none}
+.card h2{margin:0;font-size:34px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+.card h3{margin:0 0 14px;font-size:26px;font-weight:800;line-height:1.1}
+.sub{margin:6px 0 0;opacity:.75;font-size:16px}
+.hero{margin:18px 0 6px;display:flex;align-items:baseline;gap:14px}
+.hero b{font-size:150px;line-height:.9;font-weight:800;color:var(--ye);letter-spacing:-.05em}
+.hero span{font-size:28px;font-weight:600}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 18px}
+.g4 div{border-top:3px solid var(--ye);padding-top:6px;font-size:13px;line-height:1.25;opacity:.95}
+.g4 b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.win{border-top:1px solid #ffffff40}
+.win div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff40;font-size:18px}
+.win b{color:var(--ye);font-weight:800}
+.trio{display:flex;gap:26px;margin-top:14px;font-size:14px;opacity:.9}.trio b{display:block;font-size:26px}
+.foot{margin-top:auto;font-size:13px;opacity:.6;padding-top:10px}
+.leg{display:flex;gap:16px;font-size:14px;margin:4px 0 10px}.leg i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.bar{display:flex;align-items:center;gap:8px;height:21px;font-size:13px}
+.bar span:first-child{width:50px;text-align:right;opacity:.8}.bar em{font-style:normal;opacity:.85}
+.bar u{display:flex;align-items:center;justify-content:center;height:18px;font-size:12px;font-weight:700;color:#0F2F2E;text-decoration:none}.bar u+u{margin-left:-8px}
+.list{font-size:15px;margin:0 0 12px}.list h4{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--ye)}
+.list div{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px solid #ffffff30}.list span:last-child{opacity:.8;white-space:nowrap}
+.note{font-size:13px;opacity:.7;margin:6px 0 0}
+.vnames{margin:4px 0 0;font-size:14px;line-height:1.45;opacity:.9}
+.save{display:block;width:100%;margin-top:8px;background:var(--box);color:var(--fg);border:1px solid var(--line)}.save:disabled,#all:disabled{opacity:.6;cursor:wait}
+#all{margin-left:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>parkrun results card maker</h1>
+<p class="lead">On a parkrun results page, select everything (Ctrl/Cmd + A), copy, and paste below. For the richest data (clubs, volunteer counts) paste the page’s HTML source or drop in a saved .html file. The cards update as you paste, and each one is sized 4:5 for easy screenshots.</p>
+<section class="panel">
+<textarea id="src" placeholder="Paste results here…" aria-label="Pasted results"></textarea>
+<div class="row">
+<label>Event name<input type="text" id="fName"></label>
+<label>Date<input type="text" id="fDate"></label>
+<label>Event number<input type="text" id="fNum" size="6"></label>
+<label class="chk"><input type="checkbox" id="oNames" checked>Show names</label>
+<label class="chk"><input type="checkbox" id="oJr">Show junior names</label>
+<label class="file" style="padding:0"><span style="padding:9px 14px;display:block;cursor:pointer">Open saved .html</span><input type="file" id="file" accept=".html,.htm,.txt" hidden></label>
+<button id="clear" type="button">Clear</button>
+</div>
+<p id="msg" role="status"></p>
+</section>
+<p class="tip" id="tip" hidden>Screenshot a card, or save it as a PNG (1080×1350). <button id="all" type="button" hidden>Save all as zip</button></p>
+<div id="cards"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TIME=/\b(?:\d{1,2}:)?\d{1,2}:\d{2}\b/;
+const toSec=t=>t.split(':').reduce((a,v)=>a*60+ +v,0);
+const fmt=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+const med=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2};
+function mk(o){o.junior=/^J/.test(o.ag||'');o.unknown=/^unknown$/i.test(o.name);o.sec=o.time?toSec(o.time):0;o.first=/first/i.test(o.ach||'');o.pb=/new pb/i.test(o.ach||'');return o}
+
+function parseHTML(src){
+  const d=new DOMParser().parseFromString(src,'text/html');
+  const rows=[...d.querySelectorAll('tr.Results-table-row')].map(tr=>{const a=tr.dataset,t=tr.querySelector('.Results-table-td--time .compact');
+    return mk({pos:+a.position,name:a.name||'',ag:a.agegroup||'',club:a.club||'',gender:a.gender||'',runs:+a.runs||0,vols:+a.vols||0,grade:parseFloat(a.agegrade)||0,ach:a.achievement||'',time:t?(t.textContent.match(TIME)||[''])[0]:''})});
+  const q=s=>(d.querySelector(s)||{}).textContent||'';
+  const meta={name:q('.Results-header h1').trim(),date:q('.Results-header .format-date').trim(),num:(q('.Results-header h3').match(/#(\d+)/)||[])[1]||'',fin:0,vol:0};
+  d.querySelectorAll('.statistics-card').forEach(c=>{const l=(c.querySelector('.label')||{}).textContent||'',v=+((c.querySelector('.value')||{}).textContent||0);
+    if(/finisher/i.test(l))meta.fin=v;if(/volunteer/i.test(l))meta.vol=v});
+  const vols=[...d.querySelectorAll('tr.Volunteers-table-row')].map(tr=>({name:tr.dataset.name||'',roles:(tr.dataset.role||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1))}));
+  if(!meta.vol)meta.vol=vols.length;
+  return {rows,meta,vols};
+}
+
+function parseText(raw){
+  let s=raw.replace(/[\u00a0\t\r\n]+/g,' ').replace(/ {2,}/g,' ');
+  const m=(re,i=1)=>(s.match(re)||[])[i]||'';
+  const meta={name:m(/((?:[A-Z][\w'’.-]*\s){0,3}?parkrun)\b/)||'',date:m(/(\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2})/),num:m(/#(\d+)/),fin:+m(/(\d+)\s+finishers/i)||0,vol:+m(/(\d+)\s+volunteers/i)||0};
+  let at=0;const hd=s.match(/Position.{0,60}?\bTime\b/);
+  if(hd)at=hd.index+hd[0].length;else{const f=[...s.matchAll(/\d+ (?:finishers|volunteers)/gi)].pop();if(f)at=f.index+f[0].length}
+  const full=s,vi=s.slice(at).search(/\bVolunteers\b/);if(vi>-1)s=s.slice(0,at+vi);
+  const starts=[];let from=at;
+  for(let n=1;n<2000;n++){const re=new RegExp('(?:^|\\s)'+n+'\\s+(?=[A-Za-z])','g');re.lastIndex=from;const x=re.exec(s);if(!x)break;starts.push([n,x.index,x.index+x[0].length]);from=x.index+x[0].length}
+  const rows=starts.map(([pos,,b],i)=>{
+    let seg=s.slice(b,i+1<starts.length?starts[i+1][1]:s.length).trim();
+    if(i+1===starts.length){const tm=seg.match(TIME);if(tm)seg=seg.slice(0,tm.index+tm[0].length+30)}
+    const nm=seg.split(/\s(?=\d+ (?:finish(?:es)?|parkruns?|runs)\b|First (?:finish|Timer)|Male\b|Female\b|[A-Z]{2}\d{2}\b|(?:\d{1,2}:)?\d{1,2}:\d{2}\b)/)[0].trim();
+    const ag=(seg.match(/\b([A-Z]{2}\d{2}(?:-\d{2})?)\b/)||[])[1]||'',t=(seg.match(TIME)||[''])[0];
+    const after=seg.split(/age grade/i);let club='';
+    if(after.length>1&&t){const tail=after[after.length-1],ti=tail.search(TIME);club=(ti>-1?tail.slice(0,ti):'').trim()}
+    return mk({pos,name:nm,ag,club,gender:(seg.match(/\b(Male|Female)\b/)||[])[1]||'',runs:+(seg.match(/(\d+) (?:finish(?:es)?|parkruns?|runs)\b/)||[])[1]||(/First (?:finish|Timer)/i.test(seg)?1:0),vols:0,
+      grade:parseFloat((seg.match(/(\d{1,3}\.\d{2})%/)||[])[1])||0,ach:/First Timer/i.test(seg)?'First Timer!':/New PB/i.test(seg)?'New PB!':'',time:t});
+  });
+  const vs=full.search(/Thanks to the volunteers/i),vt=vs>-1?full.slice(vs):'';
+  const vols=[...vt.matchAll(/([A-Z][a-z'’-]+)\s+([A-Z][A-Z'’-]+(?:\s[A-Z][A-Z'’-]+)*)\s+\d+ volunteer credits?/g)].map(x=>({name:x[1]+' '+x[2],roles:[]}));
+  if(!vols.length){const hv=full.search(/Thanks to the volunteers|Volunteer roles/i),t2=hv>-1?full.slice(hv):'',seen=new Set();[...t2.matchAll(/([A-Z][a-z'’-]+)\s+([A-Z][A-Z'’-]+(?:\s[A-Z][A-Z'’-]+)*)/g)].forEach(x=>{const n=x[1]+' '+x[2];if(!seen.has(n)){seen.add(n);vols.push({name:n,roles:[]})}})}
+  if(!meta.vol)meta.vol=vols.length;
+  return {rows,meta,vols};
+}
+const parse=src=>/Results-table-row/.test(src)?parseHTML(src):parseText(src);
+
+function analyse(rows,meta){
+  const timed=rows.filter(r=>r.sec>0),secs=timed.map(r=>r.sec),n=meta.fin||rows.length;
+  const firstOf=g=>timed.concat().sort((a,b)=>a.pos-b.pos).find(r=>r.gender===g);
+  const ages={};rows.forEach(r=>{if(!r.ag)return;const k=r.ag.slice(2);(ages[k]=ages[k]||{M:0,W:0})[r.gender==='Female'?'W':'M']++});
+  const clubs={};rows.forEach(r=>{if(r.club)clubs[r.club]=(clubs[r.club]||0)+1});
+  return {n,timed,secs,mn:Math.min(...secs),mx:Math.max(...secs),md:med(secs),
+    men:rows.filter(r=>r.gender==='Male').length,women:rows.filter(r=>r.gender==='Female').length,unk:rows.filter(r=>r.unknown).length,
+    firsts:rows.filter(r=>r.first).length,pbs:rows.filter(r=>r.pb).length,fm:firstOf('Male'),fw:firstOf('Female'),ages,
+    grade:rows.filter(r=>r.grade).sort((a,b)=>b.grade-a.grade).slice(0,5),exp:rows.filter(r=>r.runs>1).sort((a,b)=>b.runs-a.runs).slice(0,5),
+    miles:rows.filter(r=>[10,25,50,100,250,500,1000].includes(r.runs)).sort((a,b)=>b.runs-a.runs),
+    clubs:Object.entries(clubs).sort((a,b)=>b[1]-a[1]).slice(0,4)};
+}
+
+let nameOpts={names:true,jr:false};
+const nm=r=>r.junior&&!nameOpts.jr?'A junior parkrunner':!nameOpts.names?'Finisher #'+r.pos:r.name;
+const dateLong=d=>{const p=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);const dt=p?new Date(+p[3],p[2]-1,+p[1]):new Date(d);return isNaN(dt)?d:dt.toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'})};
+
+function cardSummary(a,m){
+  const win=(l,r)=>r?`<div><span>${l}<br><small style="opacity:.8">${esc(nm(r))}</small></span><b>${r.time}</b></div>`:'';
+  return `<div class="tape"></div><h2>${esc(m.name)}</h2><p class="sub">${m.num?'Event #'+esc(m.num)+' on ':''}${esc(dateLong(m.date))}</p>
+  <div class="hero"><b>${a.n}</b><span>finishers</span></div>
+  <div class="g4"><div><b>${m.vol||'–'}</b>volunteers</div><div><b>${a.firsts}</b>first-timers</div><div><b>${a.pbs}</b>new PBs</div><div><b>${(a.n*5).toLocaleString()}</b>km run together</div></div>
+  <div class="win">${win('First man',a.fm)}${win('First woman',a.fw)}</div>
+  <div class="trio"><div><b>${fmt(a.mn)}</b>fastest</div><div><b>${fmt(a.md)}</b>median</div><div><b>${fmt(a.mx)}</b>last home</div></div>
+  <div class="foot">${esc(m.name)}, ${esc(dateLong(m.date))}</div>`;
+}
+function cardHist(a,m){
+  const v=a.secs.map(x=>x/60);let w=3;while(Math.floor(a.mx/60/w)-Math.floor(a.mn/60/w)+1>14)w++;
+  const lo=Math.floor(a.mn/60/w),k=Math.floor(a.mx/60/w)-lo+1,c=Array(k).fill(0);v.forEach(x=>c[Math.floor(x/w)-lo]++);
+  const top=Math.max(...c),bw=460/k,mx=(a.md/60/w-lo)*bw+20;
+  const bars=c.map((x,i)=>{const h=x/top*140,X=20+i*bw+2;return `<rect x="${X}" y="${185-h}" width="${bw-4}" height="${h}" fill="#7CC8E4"/><text x="${X+bw/2-2}" y="${180-h}" text-anchor="middle" font-size="13" fill="#F2F7F4">${x||''}</text><text x="${X+bw/2-2}" y="206" text-anchor="middle" font-size="12" fill="#F2F7F4" opacity=".75">${(lo+i)*w}</text>`}).join('');
+  const tot=a.men+a.women||1;
+  return `<div class="tape"></div><h3>How the field finished</h3><p class="sub" style="margin:0 0 6px">Finishers by time, in minutes (bars are ${w} minutes wide)</p>
+  <svg viewBox="0 0 500 225" width="468" role="img" aria-label="Finish time histogram">${bars}<line x1="${mx}" x2="${mx}" y1="18" y2="188" stroke="#FFC93C" stroke-width="2.5" stroke-dasharray="5 4"/><text x="${mx}" y="12" text-anchor="middle" font-size="14" font-weight="700" fill="#FFC93C">median ${fmt(a.md)}</text></svg>
+  <div class="trio" style="margin-top:6px"><div><b>${fmt(a.mn)}</b>fastest</div><div><b>${fmt(a.secs.reduce((x,y)=>x+y,0)/a.secs.length)}</b>average</div><div><b>${Math.round(a.secs.reduce((x,y)=>x+y,0)/3600)} hrs</b>on course in total</div></div>
+  <h3 style="margin:26px 0 8px;font-size:20px">Men and women</h3>
+  <div style="display:flex;height:26px;border-radius:3px;overflow:hidden;font-weight:700;color:#0F2F2E;font-size:14px"><div style="width:${a.men/tot*100}%;background:#7CC8E4;padding:3px 8px">${a.men}</div><div style="width:${a.women/tot*100}%;background:#FFC93C;padding:3px 8px">${a.women}</div></div>
+  <div class="leg" style="margin-top:8px"><span><i style="background:#7CC8E4"></i>Men</span><span><i style="background:#FFC93C"></i>Women</span>${a.unk?`<span style="opacity:.7">${a.unk} unknown</span>`:''}</div>
+  <div class="foot">${esc(m.name)}, ${esc(dateLong(m.date))}</div>`;
+}
+function cardAges(a,m){
+  const ks=Object.keys(a.ages).sort((x,y)=>parseInt(x)-parseInt(y)),mx=Math.max(...ks.map(k=>a.ages[k].M+a.ages[k].W));
+  const rows=ks.map(k=>{const g=a.ages[k],f=380/mx;return `<div class="bar"><span>${k}</span><u style="width:${g.M*f}px;background:#7CC8E4">${g.M||''}</u><u style="width:${g.W*f}px;background:#FFC93C">${g.W||''}</u></div>`}).join('');
+  const ys=Object.entries(a.ages).filter(([k])=>/^(10|11|15)/.test(k)).length;
+  return `<div class="tape"></div><h3>Every age, every pace</h3><div class="leg"><span><i style="background:#7CC8E4"></i>Men</span><span><i style="background:#FFC93C"></i>Women</span></div>${rows}
+  <p class="note">Age categories as published. Finishers without a category are not shown.</p><div class="foot">${esc(m.name)}, ${esc(dateLong(m.date))}</div>`;
+}
+function cardHonours(a,m){
+  const L=(t,items)=>items.length?`<div class="list"><h4>${t}</h4>${items.map(([x,y])=>`<div><span>${esc(x)}</span><span>${esc(y)}</span></div>`).join('')}</div>`:'';
+  return `<div class="tape"></div><h3>Worth a mention</h3>
+  ${L('Best age-graded runs',a.grade.map(r=>[nm(r),r.grade.toFixed(1)+'%']))}
+  ${L('Milestone runs',a.miles.slice(0,5).map(r=>[nm(r),r.runs+' parkruns']))}
+  ${(m.vol||a.vols.length)?`<div class="list"><h4>Thank you to our ${m.vol||a.vols.length} volunteers</h4>${nameOpts.names&&a.vols.length?`<p class="vnames">${a.vols.slice(0,40).map(x=>esc(x.name)).join(', ')}${a.vols.length>40?` and ${a.vols.length-40} more`:''}</p>`:''}</div>`:''}
+  <div class="foot">${esc(m.name)}, ${esc(dateLong(m.date))}</div>`;
+}
+
+function cardVols(a,m){
+  const v=a.vols,n=v.length,show=v.slice(0,30),cols=n<=12?1:n<=22?2:3,rl=x=>x.roles.join(', ');
+  const items=show.map(x=>`<div class="vol"><b>${esc(nameOpts.names?x.name:(rl(x)||'Volunteer'))}</b>${nameOpts.names&&rl(x)?`<span>${esc(rl(x))}</span>`:''}</div>`).join('');
+  return `<div class="tape"></div><h3>Thank you, volunteers</h3><p class="sub" style="margin:0 0 14px">${m.vol||n} people made this event happen</p><div class="vols" style="columns:${cols};${cols>2?'font-size:13px':''}">${items}</div>${n>30?`<p class="note">and ${n-30} more</p>`:''}<div class="foot">${esc(m.name)}, ${esc(dateLong(m.date))}</div>`;
+}
+function render(){
+  const msg=$('#msg'),src=$('#src').value.trim();
+  nameOpts={names:$('#oNames').checked,jr:$('#oJr').checked};
+  if(!src){$('#cards').innerHTML='';$('#tip').hidden=true;msg.className='';msg.textContent='';return}
+  let res;try{res=parse(src)}catch(e){res={rows:[],meta:{}}}
+  if(res.rows.length<3||!res.rows.some(r=>r.sec)){msg.className='err';msg.textContent='I couldn’t find a results table in that. Copy the whole results page (Ctrl/Cmd + A) or paste its HTML source.';$('#cards').innerHTML='';$('#tip').hidden=true;return}
+  const m=res.meta;
+  if(document.activeElement.id!=='fName'&&document.activeElement.id!=='fDate'&&document.activeElement.id!=='fNum'&&(m.name||m.date||m.num)){if(!lastSrc||lastSrc!==src){$('#fName').value=m.name||'';$('#fDate').value=m.date||'';$('#fNum').value=m.num||''}}
+  lastSrc=src;
+  m.name=$('#fName').value||'parkrun';m.date=$('#fDate').value;m.num=$('#fNum').value;
+  const a=analyse(res.rows,m);a.vols=res.vols||[];
+  msg.className='';msg.textContent=`Read ${res.rows.length} finishers (${a.secs.length} with times)${a.unk?`, ${a.unk} unknown`:''}.${m.vol&&!a.vols.length?' No volunteer names found. Include the volunteers list when you copy the page.':''}`;
+  $('#cards').innerHTML=[cardSummary,cardHist,cardAges,cardHonours].map((f,i)=>`<div class="slot"><div class="card">${f(a,m)}</div>${canSave()?`<button class="save" type="button" data-i="${i}">Save PNG</button>`:''}</div>`).join('');
+  $('#tip').hidden=false;$('#all').hidden=!canSave();fit();
+}
+let lastSrc='';
+function fit(){const z=Math.min(1,(innerWidth-32)/540);document.querySelectorAll('.slot').forEach(s=>{s.style.zoom=z})}
+let DL=null;
+const canSave=()=>!!DL||!window.claude;
+if(window.claude&&claude.use)claude.use('downloads').then(d=>{if(d){DL=d;if($('#src').value.trim())render()}}).catch(()=>{});
+const NAMES=['summary','finish-times','age-groups','worth-a-mention'];
+const slug=()=>(($('#fName').value||'parkrun')+' '+($('#fDate').value||'')).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+async function snap(i){const s=document.querySelectorAll('.slot')[i],z=s.style.zoom;s.style.zoom='';
+  try{const c=await html2canvas(s.querySelector('.card'),{scale:2,backgroundColor:'#0F2F2E',logging:false});return await new Promise(r=>c.toBlob(r,'image/png'))}finally{s.style.zoom=z}}
+async function put(name,blob){if(DL){await DL.save({filename:name,data:blob});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+async function run(btn,fn){const t=btn.textContent;btn.disabled=true;btn.textContent='Saving…';
+  try{await fn()}catch(e){if(!e||e.code!=='declined')$('#msg').textContent='Couldn’t save the image: '+((e&&e.message)||'unknown error')}
+  finally{btn.disabled=false;btn.textContent=t}}
+$('#cards').addEventListener('click',e=>{const b=e.target.closest('.save');if(b)run(b,async()=>put(`${slug()}-${NAMES[b.dataset.i]||'card'+b.dataset.i}.png`,await snap(+b.dataset.i)))});
+$('#all').onclick=e=>run(e.currentTarget,async()=>{const z=new JSZip(),n=document.querySelectorAll('.slot').length;for(let i=0;i<n;i++)z.file(`${slug()}-${NAMES[i]||'card'+i}.png`,await snap(i));await put(slug()+'-cards.zip',await z.generateAsync({type:'blob'}))});
+addEventListener('resize',fit);
+let tm;$('#src').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(render,150)});
+['fName','fDate','fNum','oNames','oJr'].forEach(i=>$('#'+i).addEventListener('input',render));
+$('#clear').onclick=()=>{$('#src').value='';['fName','fDate','fNum'].forEach(i=>$('#'+i).value='');lastSrc='';render()};
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#src').value=r.result;render()};r.readAsText(f)};
+</script>
+</body>
+</html>
